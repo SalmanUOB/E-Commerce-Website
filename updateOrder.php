@@ -1,4 +1,7 @@
-<?php include 'connect.php'; ?>
+<?php
+require_once 'auth.php';
+require_role(["admin","staff"]);
+ include 'connect.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
