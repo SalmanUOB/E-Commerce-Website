@@ -1,4 +1,7 @@
 <?php
+require_once 'auth.php';
+require_role(["admin","staff"]);
+
 include 'connect.php';
 
 if (isset($_POST['add_product'])) {
