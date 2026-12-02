@@ -1,4 +1,7 @@
-<?php include 'connect.php'; 
+<?php
+require_once 'auth.php';
+require_role(["user"]);
+ include 'connect.php'; 
 
 
 // Create new order
