@@ -1,26 +1,39 @@
 <?php
 require_once 'auth.php';
-require_role(["admin","staff"]);
+require_role(['admin', 'staff']);
+require_once 'connect.php';
 
-include 'connect.php';
-
-if (isset($_POST['add_product'])) {
-    $product_name = $_POST['product_name'];
-    $product_price = $_POST['product_price'];
-    $product_quantity = $_POST['product_quantity'];
-    $product_image = $_FILES['product_image']['name'];
-    $product_image_tmp_name = $_FILES['product_image']['tmp_name'];
-    $product_image_folder = 'images/' . $product_image;
-    $product_category = $_POST['product_category'];
-    $product_details = $_POST['product_details'];
-
-    $insert_query = mysqli_query($conn, "INSERT INTO `products` (id, name, price, quantity, image, category, details) VALUES (null, '$product_name', '$product_price', '$product_quantity', '$product_image', '$product_category', '$product_details')") or die("Insert query failed");
-
-    if ($insert_query) {
-        move_uploaded_file($product_image_tmp_name, $product_image_folder);
-        $display_message = "Product inserted successfully";
+$display_message = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_product'])) {
+    $name = trim($_POST['product_name'] ?? '');
+    $price = filter_input(INPUT_POST, 'product_price', FILTER_VALIDATE_FLOAT);
+    $quantity = filter_input(INPUT_POST, 'product_quantity', FILTER_VALIDATE_INT);
+    $category = $_POST['product_category'] ?? '';
+    $details = trim($_POST['product_details'] ?? '');
+    $allowedCategories = ['Fruits','Vegetables','Dairy','Drinks','Sweets','Breads','Meats'];
+    $file = $_FILES['product_image'] ?? null;
+    $imageName = '';
+    if ($name === '' || $price === false || $price < 0 || $quantity === false || $quantity < 0
+        || !in_array($category, $allowedCategories, true) || !$file || $file['error'] !== UPLOAD_ERR_OK) {
+        $display_message = 'Please provide valid product information and an image.';
     } else {
-        $display_message = "There is an error in inserting the product";
+        $imageInfo = getimagesize($file['tmp_name']);
+        $extension = $imageInfo ? image_type_to_extension($imageInfo[2], false) : '';
+        if (!$imageInfo || !in_array($extension, ['png','jpg','jpeg'], true) || $file['size'] > 5 * 1024 * 1024) {
+            $display_message = 'Upload a PNG or JPEG image up to 5 MB.';
+        } else {
+            $imageName = bin2hex(random_bytes(16)) . '.' . $extension;
+            if (!move_uploaded_file($file['tmp_name'], __DIR__ . '/images/' . $imageName)) {
+                $display_message = 'Image upload failed.';
+            } else {
+                $stmt = $conn->prepare('INSERT INTO products (name, price, quantity, image, category, details) VALUES (?, ?, ?, ?, ?, ?)');
+                $priceString = (string)$price;
+                $stmt->bind_param('sdisss', $name, $price, $quantity, $imageName, $category, $details);
+                $stmt->execute();
+                $stmt->close();
+                $display_message = 'Product inserted successfully.';
+            }
+        }
     }
 }
 ?>
