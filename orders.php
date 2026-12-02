@@ -1,4 +1,6 @@
 <?php
+require_once 'auth.php';
+require_role(['user']);
 include 'connect.php';
 
 $select_orders = mysqli_query($conn, "
