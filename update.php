@@ -1,4 +1,7 @@
-<?php include 'connect.php';
+<?php
+require_once 'auth.php';
+require_role(["admin","staff"]);
+ include 'connect.php';
 //update logic
 if(isset($_POST['update_product'])){
     $update_product_id=$_POST['update_product_id'];
