@@ -30,6 +30,9 @@
 </body>
 </html>
 <?php
+require_once 'auth.php';
+require_role(["admin"]);
+
 include 'connect.php';
        if(isset($_POST['AddStaff'])){
        $user=$_POST['user'];
