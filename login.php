@@ -16,7 +16,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['signIn'])) {
         $account = $stmt->get_result()->fetch_assoc();
         $stmt->close();
 
-        if ($account && password_verify($password, $account['pass'])) {
+        $validPassword = false;
+        if ($account) {
+            $validPassword = password_verify($password, $account['pass']);
+            // One-time upgrade for accounts created before password hashing was introduced.
+            if (!$validPassword && !password_get_info($account['pass'])['algo'] && hash_equals($account['pass'], $password)) {
+                $newHash = password_hash($password, PASSWORD_DEFAULT);
+                $upgrade = $conn->prepare('UPDATE users SET pass = ? WHERE id = ?');
+                $upgrade->bind_param('si', $newHash, $account['id']);
+                $upgrade->execute();
+                $upgrade->close();
+                $validPassword = true;
+            }
+        }
+        if ($account && $validPassword) {
             session_regenerate_id(true);
             $_SESSION['user'] = $account['user'];
             $_SESSION['category'] = $account['category'];
