@@ -1,40 +1,56 @@
-<?php 
-include 'connect.php';
-
-// Search functionality
-if(isset($_POST['search'])) {
-    $search_query = $_POST['search_query'];
-    $select_products = mysqli_query($conn, "SELECT * FROM products WHERE name LIKE '%$search_query%'");
-} 
-
-elseif(isset($_POST['search_cate'])) {
-    $search = $_POST['cate'];
-    $select_products = mysqli_query($conn, "SELECT * FROM products WHERE category LIKE '%$search%'");
-} 
-else {
-    $select_products = mysqli_query($conn, "SELECT * FROM products");
-}
+<?php
+require_once 'auth.php';
+require_role(['user']);
+require_once 'connect.php';
 
 $display_message = [];
-
-if(isset($_POST['add_to_cart'])){
-    $product_name = $_POST['product_name'];
-    $product_price = $_POST['product_price'];
-    $product_image = $_POST['product_image'];
-    $product_quantity = 1;
-
-    // Select cart data based on condition
-    $select_cart = mysqli_query($conn, "SELECT * FROM `cart` WHERE name='$product_name'");
-    if(mysqli_num_rows($select_cart) > 0) {
-       $display_message[] = "Product already added to cart";
-    }
-    else {
-        // Insert cart data into the cart table
-        $insert_product = mysqli_query($conn, "INSERT INTO `cart` (name, price, image, quantity) VALUES ('$product_name', '$product_price', '$product_image', '$product_quantity')");
-        $display_message[] = "Product added to cart";
+if (isset($_POST['add_to_cart'])) {
+    $productId = filter_input(INPUT_POST, 'product_id', FILTER_VALIDATE_INT);
+    if (!$productId) {
+        $display_message[] = 'Invalid product.';
+    } else {
+        $stmt = $conn->prepare('SELECT id, name, price, image FROM products WHERE id = ? LIMIT 1');
+        $stmt->bind_param('i', $productId);
+        $stmt->execute();
+        $product = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        if (!$product) {
+            $display_message[] = 'Product not found.';
+        } else {
+            $stmt = $conn->prepare('SELECT id FROM cart WHERE name = ? LIMIT 1');
+            $stmt->bind_param('s', $product['name']);
+            $stmt->execute();
+            $exists = $stmt->get_result()->num_rows > 0;
+            $stmt->close();
+            if ($exists) {
+                $display_message[] = 'Product already added to cart.';
+            } else {
+                $quantity = 1;
+                $stmt = $conn->prepare('INSERT INTO cart (name, price, image, quantity) VALUES (?, ?, ?, ?)');
+                $stmt->bind_param('sssi', $product['name'], $product['price'], $product['image'], $quantity);
+                $stmt->execute();
+                $stmt->close();
+                $display_message[] = 'Product added to cart.';
+            }
+        }
     }
 }
 
+if (isset($_POST['search'])) {
+    $term = '%' . ($_POST['search_query'] ?? '') . '%';
+    $stmt = $conn->prepare('SELECT * FROM products WHERE name LIKE ?');
+    $stmt->bind_param('s', $term);
+    $stmt->execute();
+    $select_products = $stmt->get_result();
+} elseif (isset($_POST['search_cate'])) {
+    $category = $_POST['cate'] ?? '';
+    $stmt = $conn->prepare('SELECT * FROM products WHERE category = ?');
+    $stmt->bind_param('s', $category);
+    $stmt->execute();
+    $select_products = $stmt->get_result();
+} else {
+    $select_products = $conn->query('SELECT * FROM products');
+}
 ?>
 
 <!DOCTYPE html>
@@ -176,9 +192,7 @@ if(isset($_POST['add_to_cart'])){
                 id="details_<?php echo $fetch_product['id'] ?>">
                     <?php echo $fetch_product['details'] ?>
                 </h4>
-                <input type="hidden" name="product_name" value="<?php echo $fetch_product['name'] ?>">
-                <input type="hidden" name="product_price" value="<?php echo $fetch_product['price'] ?>">
-                <input type="hidden" name="product_image" value="<?php echo $fetch_product['image'] ?>">
+                <input type="hidden" name="product_id" value="<?php echo (int)$fetch_product['id'] ?>">
                 <input type="submit" class="submit_btn cart_btn" value="Add to Cart" name="add_to_cart">
                 </br>
                 <input type="button" class="submit_btn cart_btn" value="Details" name="details" onclick="toggleDetails('<?php echo $fetch_product['id'] ?>')">
