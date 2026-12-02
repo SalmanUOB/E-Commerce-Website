@@ -146,10 +146,7 @@ CREATE TABLE `users` (
 -- Dumping data for table `users`
 --
 
-INSERT INTO `users` (`id`, `email`, `user`, `pass`, `category`) VALUES
-(1, 'admin@admin.com', 'admin', 'abc123', 'admin'),
-(24, 'email123@gmail.com', 'staff1', 'Abc123@@', 'staff'),
-(25, '51616816azer@gmail.com', 'user1', 'Abc123@@', 'user');
+-- User accounts intentionally omitted. Create a new administrator using the deployment instructions.
 
 --
 -- Indexes for dumped tables
