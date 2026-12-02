@@ -1,56 +1,60 @@
 # E-Commerce Website
 
-A PHP and MySQL supermarket e-commerce project. The application demonstrates a basic online shopping workflow, including customer accounts, product browsing, a shopping cart, order placement, and administrative product/order management.
+A PHP and MySQL supermarket e-commerce project demonstrating customer registration, product browsing, shopping cart workflows, order placement, and staff administration.
+
+## Technology
+
+- PHP 8+
+- MySQL / MariaDB
+- HTML, CSS, JavaScript
+- Font Awesome
 
 ## Features
 
 - Customer registration and login
-- Product catalogue with product details
-- Product search and category filtering
-- Add products to a shopping cart
-- Update quantities, remove items, and calculate cart totals
-- Order placement and receipt pages
-- Admin pages for managing products and orders
-- MySQL database schema included in `supermarketdb.sql`
+- Product catalogue, search, and category filtering
+- Shopping cart and order receipt
+- Staff product management
+- Order status management
+- Administrator-created staff accounts
 
-## Technology Stack
+## Local setup
 
-- **Backend:** PHP
-- **Database:** MySQL
-- **Frontend:** HTML, CSS, JavaScript
-- **Icons:** Font Awesome
+1. Install PHP 8+, MySQL/MariaDB, and a web server such as Apache.
+2. Clone the repository into the web server document root.
+3. Import `supermarketdb.sql` into a database named `supermarketdb`.
+4. Configure database environment variables for the PHP server process:
+   - `DB_HOST` (optional; defaults to `127.0.0.1`)
+   - `DB_NAME` (optional; defaults to `supermarketdb`)
+   - `DB_USER` (required)
+   - `DB_PASSWORD` (required)
+5. Ensure the web server can write to the `images/` directory for product image uploads.
+6. Open the project through your local web server.
 
-## Getting Started
+Do not commit real database credentials or production configuration to Git.
 
-### Prerequisites
+## Account setup and password migration
 
-- PHP-enabled local web server (for example, XAMPP)
-- MySQL
-- A browser
+- The SQL dump no longer seeds the old sample users, including the hard-coded default administrator account.
+- New registrations store passwords using PHP's `password_hash()`.
+- Existing legacy accounts are upgraded to password hashes on their next successful login. Reset or replace any known default credentials immediately.
+- Create the first administrator using a one-time, trusted server-side setup script that inserts an account with a `password_hash()` value and category `admin`. Delete that setup script immediately after use. Never expose an administrator bootstrap endpoint publicly.
+- Staff accounts should be created by an authenticated administrator.
 
-### Setup
+## Security work applied
 
-1. Clone or download this repository.
-2. Place the project folder in your local web server's document root (for XAMPP, this is usually `htdocs`).
-3. Start Apache and MySQL.
-4. Open phpMyAdmin and import `supermarketdb.sql`.
-5. Check the database settings in `connect.php` and update them for your local environment.
-6. Open the project through your local server, for example: `http://localhost/E-Commerce-Website/`.
+- Database credentials are read from environment variables.
+- Login, registration, staff account creation, product search, and product creation use parameterized SQL.
+- Passwords are hashed for new accounts; legacy plaintext passwords are migrated on successful login.
+- Session IDs are regenerated after login and cleared on logout.
+- Role checks protect customer, staff, and administrator pages.
+- Product uploads are restricted to PNG/JPEG images with a randomized filename and a 5 MB limit.
+- Sample user credentials were removed from the SQL dump.
 
-> The database connection file currently uses local-development defaults. Adjust the host, username, password, and database name to match your environment.
+## Important remaining hardening
 
-## Project Structure
-
-- `*.php` — application pages and server-side logic
-- `css/`, `styles.css`, `adminstyle.css` — styling
-- `js/`, `design.js` — client-side scripts
-- `images/` — product images
-- `supermarketdb.sql` — database schema and sample data
-
-## Security and Project Status
-
-This repository is presented as a learning/demo project, not a production-ready storefront. Before deploying it publicly, review and improve authentication and authorization, password hashing, SQL query parameterization, input validation, session handling, and CSRF protection. Do not reuse development database credentials in production.
+This is still a student/demo application, not production-ready. The existing schema and several legacy endpoints need further work, including per-user cart and order ownership, CSRF protection, prepared statements and output escaping across all remaining product/order endpoints, stronger inventory validation, and transaction-safe checkout. Review the entire application before public deployment. Use a dedicated least-privilege database account, HTTPS, secure cookie settings, and regular backups.
 
 ## License
 
-See [LICENSE](LICENSE) if one is added to this repository. Until then, no separate project license is specified.
+See the repository's LICENSE file if one is present.
